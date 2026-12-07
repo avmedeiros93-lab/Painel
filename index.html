@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Painel de Gestão Financeira</title>
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://SEU-USUARIO.github.io/painel/">
+<meta property="og:url" content="https://avmedeiros93-lab.github.io/Painel/">
 <meta property="og:title" content="Meu Patrimônio · Painel de investimentos">
 <meta property="og:description" content="Ações, FIIs, renda fixa e meta do primeiro milhão.">
-<meta property="og:image" content="https://SEU-USUARIO.github.io/painel/capa.png">
+<meta property="og:image" content="https://avmedeiros93-lab.github.io/Painel/capa.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -62,7 +62,7 @@ svg{width:100%;height:auto;display:block}.cb{position:relative}
 <h2 id="ca">Carteira</h2><p class="sub">Investido × valor real de cada ativo.</p>
 <div class="card cb" id="cmp"></div>
 <div class="chips" id="flt" style="margin-top:14px"></div><div class="g3" id="cards"></div>
-<div class="card" style="margin-top:12px" id="lv"></div><p class="note">Cotações: do seu app de corretagem em 04/12/2026 (atraso de 15 min). A página publicada não consegue buscar preços sozinha: edite o campo Cotação ou peça no chat “atualize as cotações” e eu pesquiso e republico. SNEL11 calculado a partir do valor e do resultado do print.</p>
+<div class="card" style="margin-top:12px" id="lv"></div><p class="note">Cotações: do seu app de corretagem em 04/12/2026 (atraso de 15 min). Com o token salvo, as cotações vêm da brapi.dev; nos ativos sem atualização online vale o último valor salvo, e você pode editar o campo Cotação. SNEL11 calculado a partir do valor e do resultado do print.</p>
 
 <h2 id="rc">Termômetro de recomendações</h2><p class="sub">Ações: carteiras recomendadas de dezembro/2026 (BTG, BB, XP, Itaú BBA, Safra, Planner e outras). Estabilidade: avaliação qualitativa minha.</p>
 <div class="g3" id="rec"></div>
@@ -131,7 +131,7 @@ h+='<tr><td><b>Total</b></td><td></td>'+tot.map(v=>`<td><b>${v?nf(v):'·'}</b></
 const now=new Date(),nx=[];Object.keys(CAL).forEach(t=>{if(t=='Já vendidos')return;const c=CAL[t],ks=Object.keys(c).sort(),n=ks.length,lk=ks[n-1],iv=Math.max(1,Math.round(12/n)),dd=md(c);let y=+lk.slice(0,4),mo=+lk.slice(5)-1,d;for(let k=0;k<30;k++){mo+=iv;y+=Math.floor(mo/12);mo%=12;d=new Date(y,mo,dd);if(d>now)break}if(d-now<75*864e5)nx.push([d,t,c[lk][1]])});
 nx.sort((a,b)=>a[0]-b[0]);$('#nx').innerHTML=nx.map(x=>`<div class="row"><span>${x[0].toLocaleDateString('pt-BR')} · <b>${x[1]}</b></span><span>~${R(x[2])}</span></div>`).join('')||'<div class="sub">Sem pagamentos previstos nos próximos 75 dias.</div>'}
 function lvUI(){$('#lv').innerHTML=`<b>Cotações online</b><p class="sub" style="margin:4px 0 8px">${ST||'Informe o token gratuito da brapi.dev para atualizar sozinho a cada 10 minutos. Só funciona com o painel hospedado fora do claude.ai.'}</p><input type="text" id="tkin" placeholder="token da brapi.dev" style="width:min(260px,100%);text-align:left" value="${TK}"> <button class="btn" id="tkbt">Salvar e atualizar</button>`}
-async function refresh(){if(!TK){lvUI();return}try{const r=await Promise.all(H.map(h=>fetch('https://brapi.dev/api/quote/'+h[0]+'?token='+encodeURIComponent(TK)).then(x=>x.json())));let n=0;r.forEach((x,i)=>{const p=x&&x.results&&x.results[0]&&x.results[0].regularMarketPrice;if(p>0){LQ[H[i][0]]=p;n++}});ST=n?'Atualizado às '+new Date().toLocaleTimeString('pt-BR')+' ('+n+' de '+H.length+' cotações, fonte brapi.dev).':'Não consegui buscar as cotações; usando as últimas salvas.'}catch(e){ST='Sem acesso às cotações online aqui; usando as últimas salvas.'}lvUI();render()}
+async function refresh(){if(!TK){lvUI();return}const miss=[];let n=0,msg='';for(const h of H){try{const x=await fetch('https://brapi.dev/api/quote/'+h[0]+'?token='+encodeURIComponent(TK)).then(r=>r.json());const p=x&&x.results&&x.results[0]&&x.results[0].regularMarketPrice;if(p>0){LQ[h[0]]=p;n++}else{miss.push(h[0]);msg=msg||(x&&x.message)||''}}catch(e){miss.push(h[0]);msg=msg||'falha de rede'}}ST=(n?'Atualizado às '+new Date().toLocaleTimeString('pt-BR')+' ('+n+' de '+H.length+' cotações, fonte brapi.dev).':'Não consegui buscar as cotações.')+(miss.length?' Sem atualização online: '+miss.join(', ')+(msg?' ('+msg+')':'')+'. Nesses vale o último valor salvo.':'');lvUI();render()}
 document.addEventListener('click',e=>{if(e.target.id=='tkbt'){TK=$('#tkin').value.trim();sv('tk',TK);refresh()}});
 renderCal();
 render();
